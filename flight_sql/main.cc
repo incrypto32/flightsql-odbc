@@ -7,6 +7,7 @@
 #include <flight_sql/flight_sql_driver.h>
 #include <odbcabstraction/platform.h>
 #include <odbcabstraction/types.h>
+#include <odbcabstraction/logger.h>
 
 #include "flight_sql_connection.h"
 #include "flight_sql_result_set.h"
@@ -190,6 +191,7 @@ void TestGetColumnsV3(const std::shared_ptr<Connection> &connection) {
 
 int main() {
   FlightSqlDriver driver;
+  LOG_INFO("FlightSQL ODBC Driver started - main() function called");
 
   const std::shared_ptr<Connection> &connection =
       driver.CreateConnection(driver::odbcabstraction::V_3);
@@ -202,7 +204,10 @@ int main() {
       {FlightSqlConnection::USE_ENCRYPTION, std::string("false")},
   };
   std::vector<std::string> missing_attr;
+  LOG_INFO("Attempting to connect to FlightSQL server at {}:{}", 
+           properties[FlightSqlConnection::HOST], properties[FlightSqlConnection::PORT]);
   connection->Connect(properties, missing_attr);
+  LOG_INFO("Successfully connected to FlightSQL server");
 
   //  TestBindColumnBigInt(connection);
 //    TestBindColumn(connection);

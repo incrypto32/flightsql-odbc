@@ -44,7 +44,7 @@ inline spdlog::level::level_enum ToSpdLogLevel(LogLevel level) {
 
 void SPDLogger::init(int64_t fileQuantity, int64_t maxFileSize,
                      const std::string &fileNamePrefix, LogLevel level) {
-  logger_ = spdlog::rotating_logger_mt<spdlog::async_factory>(
+  logger_ = spdlog::rotating_logger_mt(
       "ODBC Logger", fileNamePrefix, maxFileSize, fileQuantity);
 
   logger_->set_level(ToSpdLogLevel(level));
@@ -59,6 +59,7 @@ void SPDLogger::log(LogLevel level, const std::function<std::string(void)> &buil
 
   const std::string &message = build_message();
   logger_->log(spdlog_level, message);
+  logger_->flush();  // Force immediate write to file for ODBC DLL usage
 }
 
 } // namespace odbcabstraction

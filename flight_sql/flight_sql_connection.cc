@@ -8,6 +8,7 @@
 
 #include <odbcabstraction/platform.h>
 #include <odbcabstraction/utils.h>
+#include <odbcabstraction/logger.h>
 
 #include <arrow/flight/types.h>
 #include <arrow/flight/client_cookie_middleware.h>
@@ -175,12 +176,16 @@ void FlightSqlConnection::Connect(const ConnPropertyMap &properties,
     client_options.middleware.push_back(cookie_factory);
 
     std::unique_ptr<FlightClient> flight_client;
+    LOG_TRACE("FlightSqlConnection - Connecting to Flight server");
     ThrowIfNotOK(
       FlightClient::Connect(location, client_options, &flight_client));
+    LOG_TRACE("FlightSqlConnection - Flight server connection established");
 
     std::unique_ptr<FlightSqlAuthMethod> auth_method =
       FlightSqlAuthMethod::FromProperties(flight_client, properties);
+    LOG_TRACE("FlightSqlConnection - Starting authentication");
     auth_method->Authenticate(*this, call_options_);
+    LOG_TRACE("FlightSqlConnection - Authentication completed successfully");
 
     sql_client_.reset(new FlightSqlClient(std::move(flight_client)));
     closed_ = false;
@@ -193,7 +198,10 @@ void FlightSqlConnection::Connect(const ConnPropertyMap &properties,
 
     PopulateMetadataSettings(properties);
     PopulateCallOptions(properties);
+
+    LOG_TRACE("Connection established");
   } catch (...) {
+    LOG_ERROR("Failed to connect to Flight server");
     attribute_[CONNECTION_DEAD] = static_cast<uint32_t>(SQL_TRUE);
     sql_client_.reset();
 
@@ -375,6 +383,8 @@ FlightSqlConnection::BuildLocation(const ConnPropertyMap &properties,
 }
 
 void FlightSqlConnection::Close() {
+  LOG_TRACE("Closing connection");
+  
   if (closed_) {
     throw DriverException("Connection already closed.");
   }

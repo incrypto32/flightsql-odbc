@@ -6,6 +6,7 @@
 
 #include "flight_sql_get_tables_reader.h"
 #include <odbcabstraction/platform.h>
+#include <odbcabstraction/logger.h>
 #include <arrow/io/memory.h>
 #include <arrow/array/builder_binary.h>
 #include <arrow/array/builder_primitive.h>

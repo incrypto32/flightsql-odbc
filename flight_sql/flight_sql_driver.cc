@@ -44,7 +44,9 @@ namespace {
 FlightSqlDriver::FlightSqlDriver()
     : diagnostics_("Apache Arrow", "Flight SQL", OdbcVersion::V_3),
       version_("0.9.0.0")
-{}
+{
+  RegisterLog();
+}
 
 std::shared_ptr<Connection>
 FlightSqlDriver::CreateConnection(OdbcVersion odbc_version) {
@@ -98,6 +100,14 @@ void FlightSqlDriver::RegisterLog() {
   logger->init(maximum_file_quantity, maximum_file_size,
                                     log_path, log_level);
   odbcabstraction::Logger::SetInstance(std::move(logger));
+  
+  // Test that logging is working immediately after setup
+  using odbcabstraction::Logger;
+  if (Logger::GetInstance()) {
+    Logger::GetInstance()->log(odbcabstraction::LogLevel_INFO, []() {
+      return "FlightSQL ODBC logging system initialized successfully";
+    });
+  }
 }
 
 } // namespace flight_sql
