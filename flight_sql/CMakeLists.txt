@@ -139,6 +139,8 @@ set(ARROW_ODBC_SPI_SOURCES
   include/flight_sql/flight_sql_driver.h
   accessors/binary_array_accessor.cc
   accessors/binary_array_accessor.h
+  accessors/fixed_size_binary_array_accessor.cc
+  accessors/fixed_size_binary_array_accessor.h
   accessors/boolean_array_accessor.cc
   accessors/boolean_array_accessor.h
   accessors/common.h

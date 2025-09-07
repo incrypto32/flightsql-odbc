@@ -5,6 +5,7 @@
  */
 
 #include "accessors/main.h"
+#include "accessors/fixed_size_binary_array_accessor.h"
 
 #include <odbcabstraction/platform.h>
 #include <boost/functional/hash.hpp>
@@ -87,6 +88,10 @@ const std::unordered_map<SourceAndTargetPair, AccessorConstructor,
         {SourceAndTargetPair(arrow::Type::type::BINARY, CDataType_BINARY),
          [](arrow::Array *array) {
            return new BinaryArrayFlightSqlAccessor<CDataType_BINARY>(array);
+         }},
+        {SourceAndTargetPair(arrow::Type::type::FIXED_SIZE_BINARY, CDataType_BINARY),
+         [](arrow::Array *array) {
+           return new FixedSizeBinaryArrayFlightSqlAccessor<CDataType_BINARY>(array);
          }},
         {SourceAndTargetPair(arrow::Type::type::DATE32, CDataType_DATE),
           [](arrow::Array *array) {

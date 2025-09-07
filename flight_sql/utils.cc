@@ -10,6 +10,7 @@
 #include <odbcabstraction/encoding.h>
 #include <odbcabstraction/types.h>
 #include <odbcabstraction/platform.h>
+#include <odbcabstraction/logger.h>
 
 #include <arrow/builder.h>
 #include <arrow/type.h>
@@ -732,6 +733,7 @@ bool NeedArrayConversion(arrow::Type::type original_type_id, odbcabstraction::CD
     case arrow::Type::UINT64:
       return data_type != odbcabstraction::CDataType_UBIGINT;
     case arrow::Type::BINARY:
+    case arrow::Type::FIXED_SIZE_BINARY:
       return data_type != odbcabstraction::CDataType_BINARY;
     case arrow::Type::DECIMAL128:
       return data_type != odbcabstraction::CDataType_NUMERIC;
@@ -742,7 +744,12 @@ bool NeedArrayConversion(arrow::Type::type original_type_id, odbcabstraction::CD
     case arrow::Type::STRUCT:
       return data_type == odbcabstraction::CDataType_CHAR || data_type == odbcabstraction::CDataType_WCHAR;
     default:
-      throw odbcabstraction::DriverException(std::string("Invalid conversion"));
+      LOG_ERROR("Invalid conversion 1 - Unsupported Arrow type conversion: arrow_type_id={}, target_odbc_type={}", 
+                static_cast<int>(original_type_id), 
+                static_cast<int>(data_type));
+      throw odbcabstraction::DriverException(
+        "Invalid conversion from Arrow type id=" + std::to_string(static_cast<int>(original_type_id)) + 
+        " to ODBC type " + std::to_string(static_cast<int>(data_type)));
   }
 }
 
@@ -775,6 +782,8 @@ GetDefaultDataTypeForTypeId(arrow::Type::type type_id) {
       return arrow::uint64();
     case arrow::Type::BINARY:
       return arrow::binary();
+    case arrow::Type::FIXED_SIZE_BINARY:
+      return arrow::fixed_size_binary(16); // Default 16-byte size
     case arrow::Type::DECIMAL128:
       return arrow::decimal128(arrow::Decimal128Type::kMaxPrecision, 0);      
     case arrow::Type::DATE64:
@@ -858,6 +867,7 @@ odbcabstraction::CDataType ConvertArrowTypeToC(arrow::Type::type type_id, bool u
     case arrow::Type::UINT64:
       return odbcabstraction::CDataType_UBIGINT;
     case arrow::Type::BINARY:
+    case arrow::Type::FIXED_SIZE_BINARY:
       return odbcabstraction::CDataType_BINARY;
     case arrow::Type::DECIMAL128:
       return odbcabstraction::CDataType_NUMERIC;

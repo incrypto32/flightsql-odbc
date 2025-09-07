@@ -10,6 +10,15 @@ This project uses CMake with platform-specific build scripts:
 - **Windows x86**: `build_win32.bat` (requires VCPKG_ROOT and ARROW_GIT_REPOSITORY environment variables)
 - **Manual CMake**: `cmake .. && cmake --build . --parallel 8 --config Release`
 
+### Recommended Build Command (from warpdrive directory)
+
+```powershell
+& "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\Tools\Launch-VsDevShell.ps1"
+$env:VCPKG_ROOT = "C:/vcpkg"
+cd C:\Users\NUC\dev\warpdrive
+cmake --build build --target ODBCAbstraction --config Release --clean-first
+```
+
 ### Prerequisites
 - Set `VCPKG_ROOT` to vcpkg installation directory (use forward slashes)
 - Optionally set `ARROW_GIT_REPOSITORY` (defaults to https://github.com/apache/arrow)
