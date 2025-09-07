@@ -8,6 +8,7 @@
 #include "odbcabstraction/utils.h"
 #include <odbcabstraction/spd_logger.h>
 #include <odbcabstraction/platform.h>
+#include <odbcabstraction/logger.h>
 #include <flight_sql/flight_sql_driver.h>
 
 
@@ -45,23 +46,33 @@ FlightSqlDriver::FlightSqlDriver()
     : diagnostics_("Apache Arrow", "Flight SQL", OdbcVersion::V_3),
       version_("0.9.0.0")
 {
+  LOG_TRACE("ENTRY: FlightSqlDriver::FlightSqlDriver()");
   RegisterLog();
+  LOG_TRACE("EXIT: FlightSqlDriver::FlightSqlDriver()");
 }
 
 std::shared_ptr<Connection>
 FlightSqlDriver::CreateConnection(OdbcVersion odbc_version) {
-  return std::make_shared<FlightSqlConnection>(odbc_version, version_);
+  LOG_TRACE("ENTRY: FlightSqlDriver::CreateConnection(odbc_version={})", static_cast<int>(odbc_version));
+  auto connection = std::make_shared<FlightSqlConnection>(odbc_version, version_);
+  LOG_TRACE("EXIT: FlightSqlDriver::CreateConnection() -> connection created");
+  return connection;
 }
 
 odbcabstraction::Diagnostics &FlightSqlDriver::GetDiagnostics() {
+  LOG_TRACE("ENTRY: FlightSqlDriver::GetDiagnostics()");
+  LOG_TRACE("EXIT: FlightSqlDriver::GetDiagnostics() -> diagnostics reference");
   return diagnostics_;
 }
 
 void FlightSqlDriver::SetVersion(std::string version) {
+  LOG_TRACE("ENTRY: FlightSqlDriver::SetVersion(version='{}')", version);
   version_ = std::move(version);
+  LOG_TRACE("EXIT: FlightSqlDriver::SetVersion()");
 }
 
 void FlightSqlDriver::RegisterLog() {
+  // Note: Cannot use LOG_TRACE here as logger is not yet initialized
   odbcabstraction::PropertyMap propertyMap;
   driver::odbcabstraction::ReadConfigFile(propertyMap, CONFIG_FILE_NAME);
 
@@ -107,6 +118,8 @@ void FlightSqlDriver::RegisterLog() {
     Logger::GetInstance()->log(odbcabstraction::LogLevel_INFO, []() {
       return "FlightSQL ODBC logging system initialized successfully";
     });
+    // Now that logger is initialized, we can use LOG_TRACE
+    LOG_TRACE("FlightSqlDriver::RegisterLog() completed successfully");
   }
 }
 

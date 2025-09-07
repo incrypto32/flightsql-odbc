@@ -97,6 +97,7 @@ FlightSqlStatement::GetAttribute(StatementAttributeId attribute) {
 
 boost::optional<std::shared_ptr<ResultSetMetadata>>
 FlightSqlStatement::Prepare(const std::string &query) {
+  LOG_TRACE("ENTRY: FlightSqlStatement::Prepare(query='{}')", query);
   ClosePreparedStatementIfAny(prepared_statement_);
 
   Result<std::shared_ptr<PreparedStatement>> result =
@@ -108,6 +109,7 @@ FlightSqlStatement::Prepare(const std::string &query) {
   const auto &result_set_metadata =
       std::make_shared<FlightSqlResultSetMetadata>(
           prepared_statement_->dataset_schema(), metadata_settings_);
+  LOG_TRACE("EXIT: FlightSqlStatement::Prepare() -> metadata prepared");
   return boost::optional<std::shared_ptr<ResultSetMetadata>>(
       result_set_metadata);
 }
@@ -125,6 +127,7 @@ bool FlightSqlStatement::ExecutePrepared() {
 }
 
 bool FlightSqlStatement::Execute(const std::string &query) {
+  LOG_TRACE("ENTRY: FlightSqlStatement::Execute(query='{}')", query);
   ClosePreparedStatementIfAny(prepared_statement_);
 
   Result<std::shared_ptr<FlightInfo>> result =
@@ -134,10 +137,13 @@ bool FlightSqlStatement::Execute(const std::string &query) {
   current_result_set_ = std::make_shared<FlightSqlResultSet>(
       sql_client_, call_options_, result.ValueOrDie(), nullptr, diagnostics_, metadata_settings_);
 
+  LOG_TRACE("EXIT: FlightSqlStatement::Execute() -> true");
   return true;
 }
 
 std::shared_ptr<ResultSet> FlightSqlStatement::GetResultSet() {
+  LOG_TRACE("ENTRY: FlightSqlStatement::GetResultSet()");
+  LOG_TRACE("EXIT: FlightSqlStatement::GetResultSet() -> result set returned");
   return current_result_set_;
 }
 

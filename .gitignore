@@ -8,6 +8,7 @@ build/
 *-build/
 Testing/
 build-support/boost_*
+.claude
 
 # Build directories created by Clion
 cmake-build-*/

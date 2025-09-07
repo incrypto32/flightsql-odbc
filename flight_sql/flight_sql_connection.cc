@@ -163,6 +163,7 @@ std::shared_ptr<FlightSqlSslConfig> LoadFlightSslConfigs(const Connection::ConnP
 
 void FlightSqlConnection::Connect(const ConnPropertyMap &properties,
                                   std::vector<std::string> &missing_attr) {
+  LOG_TRACE("ENTRY: FlightSqlConnection::Connect()");
   try {
     auto flight_ssl_configs = LoadFlightSslConfigs(properties);
 
@@ -200,11 +201,13 @@ void FlightSqlConnection::Connect(const ConnPropertyMap &properties,
     PopulateCallOptions(properties);
 
     LOG_TRACE("Connection established");
+    LOG_TRACE("EXIT: FlightSqlConnection::Connect() -> success");
   } catch (...) {
     LOG_ERROR("Failed to connect to Flight server");
     attribute_[CONNECTION_DEAD] = static_cast<uint32_t>(SQL_TRUE);
     sql_client_.reset();
 
+    LOG_TRACE("EXIT: FlightSqlConnection::Connect() -> exception thrown");
     throw;
   }
 }
@@ -383,19 +386,23 @@ FlightSqlConnection::BuildLocation(const ConnPropertyMap &properties,
 }
 
 void FlightSqlConnection::Close() {
+  LOG_TRACE("ENTRY: FlightSqlConnection::Close()");
   LOG_TRACE("Closing connection");
   
   if (closed_) {
+    LOG_TRACE("EXIT: FlightSqlConnection::Close() -> already closed exception");
     throw DriverException("Connection already closed.");
   }
 
   sql_client_.reset();
   closed_ = true;
   attribute_[CONNECTION_DEAD] = static_cast<uint32_t>(SQL_TRUE);
+  LOG_TRACE("EXIT: FlightSqlConnection::Close() -> success");
 }
 
 std::shared_ptr<Statement> FlightSqlConnection::CreateStatement() {
-  return std::shared_ptr<Statement>(
+  LOG_TRACE("ENTRY: FlightSqlConnection::CreateStatement()");
+  auto statement = std::shared_ptr<Statement>(
       new FlightSqlStatement(
               diagnostics_,
               *sql_client_,
@@ -403,6 +410,8 @@ std::shared_ptr<Statement> FlightSqlConnection::CreateStatement() {
               metadata_settings_
               )
       );
+  LOG_TRACE("EXIT: FlightSqlConnection::CreateStatement() -> statement created");
+  return statement;
 }
 
 bool FlightSqlConnection::SetAttribute(Connection::AttributeId attribute,
