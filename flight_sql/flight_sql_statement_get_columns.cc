@@ -6,6 +6,7 @@
 
 #include "flight_sql_statement_get_columns.h"
 #include <odbcabstraction/platform.h>
+#include <odbcabstraction/logger.h>
 #include "flight_sql_connection.h"
 #include "flight_sql_get_tables_reader.h"
 #include "utils.h"
@@ -86,11 +87,10 @@ Transform_inner(const odbcabstraction::OdbcVersion odbc_version,
     const auto &table_schema = reader.GetDbSchemaName();
     const auto &table_name = reader.GetTableName();
     const std::shared_ptr<Schema> &schema = reader.GetSchema();
-    if (schema == nullptr) {
-      // TODO: Remove this if after fixing TODO on GetTablesReader::GetSchema()
-      // This is because of a problem on Dremio server, where complex types columns
-      // are being returned without the children types, so we are simply ignoring
-      // it by now.
+    if (schema == nullptr || schema->num_fields() == 0) {
+      // Schema is empty or null - table has no accessible columns
+      // Log this but continue processing - no columns to report for this table
+      LOG_DEBUG("Table {} has empty schema, skipping column enumeration", table_name);
       continue;
     }
     for (int i = 0; i < schema->num_fields(); ++i) {
@@ -105,7 +105,11 @@ Transform_inner(const odbcabstraction::OdbcVersion odbc_version,
       odbcabstraction::SqlDataType data_type_v3 =
           GetDataTypeFromArrowField_V3(field, metadata_settings.use_wide_char_);
 
-      ColumnMetadata metadata(field->metadata());
+      // Fix: Use safe metadata creation pattern (like flight_sql_result_set_metadata.cc)
+      auto field_metadata_for_column = field->metadata();
+      std::shared_ptr<const arrow::KeyValueMetadata> safe_metadata = 
+          field_metadata_for_column ? field_metadata_for_column : std::make_shared<arrow::KeyValueMetadata>();
+      ColumnMetadata metadata(safe_metadata);
 
       data.table_cat = table_catalog;
       data.table_schem = table_schema;
@@ -116,7 +120,8 @@ Transform_inner(const odbcabstraction::OdbcVersion odbc_version,
                            : ConvertSqlDataTypeFromV3ToV2(data_type_v3);
 
       // TODO: Use `metadata.GetTypeName()` when ARROW-16064 is merged.
-      const auto &type_name_result = field->metadata()->Get("ARROW:FLIGHT:SQL:TYPE_NAME");
+      // Fix: Safe null check before accessing metadata (following pattern from flight_sql_result_set_metadata.cc)
+      const auto &type_name_result = safe_metadata->Get("ARROW:FLIGHT:SQL:TYPE_NAME");
       data.type_name = type_name_result.ok() ?
               type_name_result.ValueOrDie() :
               GetTypeNameFromSqlDataType(data_type_v3);

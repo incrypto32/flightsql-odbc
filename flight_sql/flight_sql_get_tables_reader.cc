@@ -11,6 +11,7 @@
 #include <arrow/array/builder_binary.h>
 #include <arrow/array/builder_primitive.h>
 #include <arrow/status.h>
+#include <arrow/api.h>
 #include "utils.h"
 
 #include <utility>
@@ -65,8 +66,9 @@ std::string GetTablesReader::GetTableType() {
 std::shared_ptr<Schema> GetTablesReader::GetSchema() {
   const auto &array =
       checked_pointer_cast<BinaryArray>(record_batch_->column(4));
-  if (array == nullptr) {
-    return nullptr;
+  if (array == nullptr || array->IsNull(current_row_)) {
+    // Return empty schema instead of nullptr to avoid crashes
+    return arrow::schema({});
   }
 
   io::BufferReader dataset_schema_reader(array->GetView(current_row_));
@@ -74,9 +76,9 @@ std::shared_ptr<Schema> GetTablesReader::GetSchema() {
   const Result<std::shared_ptr<Schema>> &result =
       ReadSchema(&dataset_schema_reader, &in_memo);
   if (!result.ok()) {
-    // TODO: Ignoring this error until we fix the problem on Dremio server
-    // The problem is that complex types columns are being returned without the children types.
-    return nullptr;
+    // Instead of returning nullptr (which causes crashes), return empty schema
+    LOG_DEBUG("Schema parsing failed for table {}: {}", GetTableName(), result.status().message());
+    return arrow::schema({});
   }
 
   return result.ValueOrDie();
